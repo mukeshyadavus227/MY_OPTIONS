@@ -1,0 +1,47 @@
+# EdgeComposite V2.5 - Conservative Parameter Preset
+# Lower risk, tighter controls, fewer trades
+# ==============================================================================
+
+# Global
+ATR Period              = 14
+RSI Period              = 7
+Max Daily Trades        = 3
+Daily Loss %            = 1.0
+Risk %                  = 0.5
+Enable Live Trading     = No
+Warmup Bars             = 30
+Fallback Equity         = 25000
+
+# Edge A: Opening Fade
+EdgeA Enable            = Yes
+EdgeA Min Range         = 0.5
+EdgeA Stop              = 2.0
+EdgeA Target            = 3.0
+EdgeA Max Hold          = 18
+Overnight Filter        = Yes
+
+# Edge B: VWAP + RSI
+EdgeB Enable            = Yes
+EdgeB Deviation         = 0.10
+EdgeB RSI OB            = 75
+EdgeB RSI OS            = 15
+EdgeB Target            = 2.5
+EdgeB Stop              = 1.5
+EdgeB Max Hold          = 12
+EdgeB Cooldown          = 10
+
+# Volatility Filter
+Vol Max Percentile      = 0.90
+Vol Min Percentile      = 0.15
+Vol Lookback            = 4000
+
+# Trailing Stop
+Trail Enable            = Yes
+Trail ATR               = 1.5
+Profit Trigger          = 1.0
+
+# Regime Filter
+Regime Enable           = Yes
+Regime Lookback         = 20
+Regime R2 Threshold     = 0.6
+Regime Wide Deviation   = 0.20

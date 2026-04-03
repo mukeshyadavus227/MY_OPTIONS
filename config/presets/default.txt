@@ -1,0 +1,47 @@
+# EdgeComposite V2.5 - Default Parameter Preset
+# Apply these values in Sierra Chart: Analysis > Studies > Edge Composite V2.5 > Settings
+# ==============================================================================
+
+# Global
+ATR Period              = 14
+RSI Period              = 7
+Max Daily Trades        = 5
+Daily Loss %            = 2.0
+Risk %                  = 1.0
+Enable Live Trading     = No
+Warmup Bars             = 30
+Fallback Equity         = 25000
+
+# Edge A: Opening Fade
+EdgeA Enable            = Yes
+EdgeA Min Range         = 0.3
+EdgeA Stop              = 2.5
+EdgeA Target            = 3.0
+EdgeA Max Hold          = 24
+Overnight Filter        = Yes
+
+# Edge B: VWAP + RSI
+EdgeB Enable            = Yes
+EdgeB Deviation         = 0.07
+EdgeB RSI OB            = 70
+EdgeB RSI OS            = 20
+EdgeB Target            = 2.5
+EdgeB Stop              = 2.0
+EdgeB Max Hold          = 18
+EdgeB Cooldown          = 6
+
+# Volatility Filter
+Vol Max Percentile      = 0.95
+Vol Min Percentile      = 0.10
+Vol Lookback            = 4000
+
+# Trailing Stop
+Trail Enable            = No
+Trail ATR               = 1.5
+Profit Trigger          = 1.0
+
+# Regime Filter
+Regime Enable           = Yes
+Regime Lookback         = 20
+Regime R2 Threshold     = 0.7
+Regime Wide Deviation   = 0.15

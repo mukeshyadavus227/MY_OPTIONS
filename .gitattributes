@@ -1,0 +1,15 @@
+# Force CRLF for C++ sources (Sierra Chart / MSVC on Windows)
+*.cpp text eol=crlf
+*.h   text eol=crlf
+*.hpp text eol=crlf
+
+# Auto-detect for everything else
+*.md  text eol=auto
+*.txt text eol=auto
+*.csv text eol=auto
+*.py  text eol=auto
+
+# Binary files
+*.scid binary
+*.dll  binary
+*.pdb  binary

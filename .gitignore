@@ -1,0 +1,51 @@
+# =============================================================================
+# EDGECOMPOSITE--MNQ .gitignore
+# =============================================================================
+
+# Build artifacts (MSVC / Sierra Chart Remote Build)
+*.dll
+*.obj
+*.pdb
+*.lib
+*.exp
+*.ilk
+*.log
+*.tlog
+
+# Sierra Chart local data
+*.scid
+*.IntradayData
+*.depth
+ACS_Source/*.dll
+
+# IDE / Editor
+.vs/
+*.suo
+*.user
+*.sln.docstates
+*.vcxproj.user
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Large data files (track selectively with git add -f)
+data/market/*.csv
+data/market/*.scid
+analysis/backtests/*.csv
+analysis/trade_logs/*.csv
+analysis/parameter_studies/*.csv
+
+# Keep placeholder files
+!**/.gitkeep
+
+# Python (analysis scripts/notebooks)
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
