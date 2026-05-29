@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myoptions"
+version = "0.1.0"
+description = "Zero-dependency options analytics toolkit: pricing, Greeks, implied vol, payoffs, GEX, and Kelly sizing."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "mukeshyadavus227" }]
+keywords = ["options", "greeks", "black-scholes", "implied-volatility", "gex", "kelly", "quant"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+# No runtime dependencies by design — pure standard library.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/mukeshyadavus227/MY_OPTIONS"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
