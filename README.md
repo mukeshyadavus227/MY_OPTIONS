@@ -36,6 +36,41 @@ docker compose project "algo-trader"  (internal network)
   scheduler    Ofelia, fires the daily run from the thetagang container's labels
 ```
 
+## VPS requirements
+
+The sizing driver is **IB Gateway** — a Java/Swing app running headless under
+Xvfb, up 24/7. ThetaGang itself is a short daily process; Ofelia is negligible.
+
+| Resource | Minimum | Recommended | Notes |
+|---|---|---|---|
+| vCPU | 1 | **2** | Gateway is mostly idle; headroom for the daily run + JVM GC. |
+| RAM | 2 GB | **4 GB** | Gateway/JVM ~0.8–1.5 GB resident + Xvfb/bot/OS. 2 GB is tight (OOM risk on chain scans); use 4 GB if running many symbols or `TRADING_MODE=both`. |
+| Disk | 15 GB | **25–40 GB SSD** | Images dominate (gateway ~1.5–2 GB, slim bot ~0.2 GB) + Docker overhead, logs, sqlite DB. SSD preferred. |
+| Swap | — | **2 GB** | Insurance against transient JVM spikes on small boxes. |
+| Arch | — | **x86-64** | gnzsnz has experimental aarch64 (Pi/ARM); x86-64 is the proven path. |
+
+**Sweet spot:** 2 vCPU / 4 GB / 40 GB SSD (e.g. Hetzner CX22, DigitalOcean
+Basic, Vultr/Linode 4 GB, AWS t3.small/medium). **Floor:** 1 vCPU / 2 GB / 20 GB
+for paper / light use.
+
+**Software:** 64-bit Linux (Ubuntu 22.04/24.04 LTS), **Docker Engine + Compose
+v2**. Set the host timezone and `TIME_ZONE` in `.env` to match your schedule —
+the Ofelia cron and exchange-hours logic are time-sensitive.
+
+**Operational must-haves (these bite more than hardware):**
+- **Always-on** at your scheduled run time (gateway runs 24/7; bot fires daily).
+- **Static IP** — IBKR's secondary-account IP restriction (the MFA workaround)
+  assumes a stable IP.
+- **Locked-down networking** — expose **only SSH**. Do **not** publish the API
+  port (4003/4004) or VNC (5900) to the internet. The compose file keeps the API
+  internal and binds VNC to `127.0.0.1`; reach VNC via an SSH tunnel.
+- **Backups** — snapshot the volume, or at least `./data/thetagang.db` and
+  `./tws_settings`, to keep trade history and avoid redoing gateway login.
+
+> Sizing scales with **symbol count × `api_response_wait_time`** (option-chain
+> scans), i.e. more RAM/time — not more cores. Running live + paper together
+> roughly doubles the gateway footprint.
+
 ## Quickstart (paper)
 
 ```bash
