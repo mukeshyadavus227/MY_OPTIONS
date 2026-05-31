@@ -14,6 +14,10 @@ launching its own.
 > **New to this? Follow the [VPS setup runbook](docs/SETUP.md)** — a step-by-step
 > from a fresh server to paper trading to live, including the IBKR secondary-user
 > / MFA workaround and a troubleshooting table.
+>
+> **Want to understand the strategy first?** See
+> [How ThetaGang Works (plain English)](docs/STRATEGY.md) — what it trades, entry
+> timing, DTE/delta/strikes, profit-taking, risk controls, strengths & weaknesses.
 
 ## Why this layout
 
