@@ -11,6 +11,10 @@ codebase to maintain. ThetaGang's built-in `--without-ibc` flag does all the
 work — it tells the bot to connect to a gateway you already run rather than
 launching its own.
 
+> **New to this? Follow the [VPS setup runbook](docs/SETUP.md)** — a step-by-step
+> from a fresh server to paper trading to live, including the IBKR secondary-user
+> / MFA workaround and a troubleshooting table.
+
 ## Why this layout
 
 | | Bundled ThetaGang image | This split deployment |
