@@ -91,10 +91,30 @@ docker compose exec thetagang thetagang --without-ibc --config /etc/thetagang/th
 - **ThetaGang:** bump `THETAGANG_VERSION` (build arg in `thetagang/Dockerfile`),
   then `docker compose build thetagang && docker compose up -d thetagang`.
 
-## Monitoring
+## Monitoring & alerts
 
-ThetaGang has no built-in alerting. Observe via:
-- `docker compose logs` for the bot and gateway,
+ThetaGang has no built-in alerting, so the scheduled run is wrapped by
+`thetagang/notify.py`, which **sends a Telegram message on failure** (and,
+optionally, on success). Configure it in `.env`:
+
+```
+TELEGRAM_BOT_TOKEN=...   # from @BotFather
+TELEGRAM_CHAT_ID=...     # from @userinfobot
+NOTIFY_ON_SUCCESS=       # 1/true/yes to also alert on success
+```
+
+Leave the token/chat blank to disable — the wrapper then just runs the bot. It
+always streams output to `docker compose logs` and exits with the bot's real
+exit code, so other monitoring keeps working. Also observe via:
 - the SQLite state DB under `./data/thetagang.db` (runs, executions, snapshots),
 - the gateway VNC GUI for login/session issues,
 - Ofelia logs for scheduled-run status.
+
+## CI
+
+`.github/workflows/lint.yml` runs on push/PR:
+- **hadolint** on the Dockerfile,
+- `docker compose config` validation,
+- `config/thetagang.toml` parsed **and** constructed against ThetaGang's own
+  `Config` model (using the version pinned in the Dockerfile) — this catches
+  config mistakes (like weights not summing to 1.0) before deploy.

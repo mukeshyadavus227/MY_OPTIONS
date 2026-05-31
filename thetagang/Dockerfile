@@ -12,6 +12,10 @@ ARG THETAGANG_VERSION=2.0.2
 
 RUN pip install --no-cache-dir "thetagang==${THETAGANG_VERSION}"
 
+# Telegram run-result wrapper (pure stdlib, no extra deps). The scheduler calls
+# `python /opt/notify.py thetagang ...`; see docker-compose.yml.
+COPY notify.py /opt/notify.py
+
 WORKDIR /etc/thetagang
 
 # `thetagang` is the console script. The scheduler invokes the full command;

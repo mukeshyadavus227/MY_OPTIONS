@@ -57,13 +57,19 @@ services:
     entrypoint: ["sleep", "infinity"]
     environment:
       TZ: ${TIME_ZONE:-America/New_York}
+      # Optional Telegram alerting (see notify.py). Leave the token/chat blank
+      # to disable; the wrapper then just runs the bot.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      NOTIFY_ON_SUCCESS: ${NOTIFY_ON_SUCCESS:-}
     volumes:
       - ./config:/etc/thetagang
       - ./data:/etc/thetagang/data
     labels:
       ofelia.enabled: "true"
       ofelia.job-exec.thetagang-daily.schedule: "${SCHEDULE:-0 0 10 * * 1-5}"
-      ofelia.job-exec.thetagang-daily.command: "thetagang --without-ibc --config /etc/thetagang/thetagang.toml"
+      # Wrap the run so failures (and optional successes) page you on Telegram.
+      ofelia.job-exec.thetagang-daily.command: "python /opt/notify.py thetagang --without-ibc --config /etc/thetagang/thetagang.toml"
 
   scheduler:
     image: mcuadros/ofelia:latest
