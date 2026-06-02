@@ -36,8 +36,10 @@ services:
       # VNC for troubleshooting a stuck login — bound to localhost only.
       - "127.0.0.1:5900:5900"
     healthcheck:
-      # socat paper API port inside the container
-      test: ["CMD-SHELL", "bash -lc '</dev/tcp/127.0.0.1/4004' 2>/dev/null || exit 1"]
+      # Gateway is healthy once the socat API port accepts connections.
+      test:
+        - CMD-SHELL
+        - 'bash -lc "</dev/tcp/127.0.0.1/${API_PORT:-4004}" 2>/dev/null || exit 1'
       interval: 30s
       timeout: 5s
       retries: 10

@@ -118,7 +118,7 @@ docker compose exec thetagang thetagang --without-ibc --config /etc/thetagang/th
 
 ## Going live (after you've validated on paper)
 
-1. `.env`: `TRADING_MODE=live`, confirm `READ_ONLY_API=no`.
+1. `.env`: `TRADING_MODE=live`, `API_PORT=4003`, confirm `READ_ONLY_API=no`.
 2. `config/thetagang.toml`: `[runtime.watchdog].port = 4003`, and set the **live**
    `[runtime.account].number` (starts with `U`).
 3. `docker compose up -d --force-recreate ib-gateway && docker compose restart thetagang scheduler`.

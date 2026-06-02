@@ -80,7 +80,9 @@ def main() -> int:
     sys.stdout.flush()
 
     code = proc.returncode
-    notify_on_success = os.environ.get("NOTIFY_ON_SUCCESS", "").strip().lower() in _TRUTHY
+    notify_on_success = (
+        os.environ.get("NOTIFY_ON_SUCCESS", "").strip().lower() in _TRUTHY
+    )
 
     if code != 0 or notify_on_success:
         status = "✅ SUCCESS" if code == 0 else f"❌ FAILED (exit {code})"
