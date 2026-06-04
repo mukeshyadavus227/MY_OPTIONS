@@ -8,7 +8,10 @@ Behavior:
   - Runs the given command, streams its output to this process's stdout
     (so `docker compose logs` still shows everything).
   - On failure (non-zero exit) — or always, if NOTIFY_ON_SUCCESS is truthy —
-    posts a short message to Telegram with the exit code and the output tail.
+    posts a short Telegram message with the exit code. On failure it appends a
+    REDACTED output tail (account numbers and dollar amounts stripped); a
+    successful run's portfolio/account dump is never sent off-box. See
+    SECURITY.md.
   - Exits with the wrapped command's exit code (so cron/monitoring still see it).
 
 Telegram is OPTIONAL: if TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are unset, the
@@ -24,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -34,6 +38,19 @@ from datetime import datetime, timezone
 # Telegram messages cap at 4096 chars; leave headroom for our header.
 _MAX_OUTPUT_TAIL = 3000
 _TRUTHY = {"1", "true", "yes", "on"}
+
+# Stripped from any text sent off-box (Telegram) so an account number, account
+# value, or P&L never leaves the host. The full, unredacted output still goes to
+# this process's stdout -> `docker compose logs`. See SECURITY.md.
+_ACCOUNT_RE = re.compile(r"\b(?:D[UFI]|U)\d{7}\b")
+_MONEY_RE = re.compile(r"-?\$\s?-?\d[\d,]*(?:\.\d+)?")
+
+
+def _redact(text: str) -> str:
+    """Best-effort scrub of IBKR account numbers and dollar amounts for alerts."""
+    text = _ACCOUNT_RE.sub("[acct-redacted]", text)
+    text = _MONEY_RE.sub("$[redacted]", text)
+    return text
 
 
 def _send_telegram(text: str) -> None:
@@ -86,15 +103,22 @@ def main() -> int:
 
     if code != 0 or notify_on_success:
         status = "✅ SUCCESS" if code == 0 else f"❌ FAILED (exit {code})"
-        tail = output[-_MAX_OUTPUT_TAIL:] if output else "(no output)"
-        message = (
-            f"ThetaGang run {status}\n"
-            f"host: {host}\n"
-            f"started: {started}\n"
-            f"cmd: {' '.join(cmd)}\n"
-            f"--- output tail ---\n{tail}"
-        )
-        _send_telegram(message)
+        lines = [
+            f"ThetaGang run {status}",
+            f"host: {host}",
+            f"started: {started}",
+            f"cmd: {' '.join(cmd)}",
+        ]
+        # Only attach output on FAILURE, and redact it. A successful run's output
+        # is the account-summary / portfolio dump, so it is never sent off-box —
+        # just the status line. Full output stays in the container logs regardless.
+        if code != 0:
+            tail = output[-_MAX_OUTPUT_TAIL:] if output else "(no output)"
+            lines.append("--- output tail (redacted) ---")
+            lines.append(_redact(tail))
+        else:
+            lines.append("(output omitted; see `docker compose logs thetagang`)")
+        _send_telegram("\n".join(lines))
 
     return code
 

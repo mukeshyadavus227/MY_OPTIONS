@@ -7,10 +7,13 @@ on:
 
 jobs:
   lint:
-    name: Dockerfile + compose + TOML
+    name: Secrets + Dockerfile + compose + TOML
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - name: Guard against committed secrets / account numbers
+        run: python3 scripts/check_no_secrets.py
 
       - name: Lint Dockerfile (hadolint)
         uses: hadolint/hadolint-action@v3.1.0
