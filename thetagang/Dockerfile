@@ -8,7 +8,7 @@
 FROM python:3.12-slim
 
 # Pin to a known-good upstream release. Bump as new versions are validated.
-ARG THETAGANG_VERSION=2.0.3
+ARG THETAGANG_VERSION=2.0.2
 
 RUN pip install --no-cache-dir "thetagang==${THETAGANG_VERSION}"
 
