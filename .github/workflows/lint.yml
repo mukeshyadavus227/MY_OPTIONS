@@ -1,0 +1,48 @@
+name: lint
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  lint:
+    name: Dockerfile + compose + TOML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Lint Dockerfile (hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: thetagang/Dockerfile
+
+      - name: Validate docker compose
+        env:
+          # docker compose substitutes these; values are irrelevant to `config`.
+          TWS_USERID: ci
+          TWS_PASSWORD: ci
+        run: docker compose config --quiet
+
+      - name: Parse config TOML
+        run: python3 -c "import tomllib; tomllib.load(open('config/thetagang.toml','rb')); print('TOML OK')"
+
+  validate-config:
+    name: ThetaGang Config model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned ThetaGang
+        # Use the exact version from the Dockerfile so CI matches the image.
+        run: |
+          version="$(grep -oP 'THETAGANG_VERSION=\K[0-9][^ ]*' thetagang/Dockerfile)"
+          echo "Installing thetagang==${version}"
+          pip install "thetagang==${version}"
+
+      - name: Validate config against ThetaGang's Config model
+        run: python scripts/validate_config.py config/thetagang.toml

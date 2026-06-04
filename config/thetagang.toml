@@ -1,0 +1,138 @@
+# ThetaGang config for the split (gateway-free) deployment.
+#
+# Only the runtime wiring differs from the upstream sample: ThetaGang runs with
+# --without-ibc and connects to the separate gnzsnz IB Gateway container over the
+# compose network. The gateway owns login (TWS_USERID/PASSWORD in .env) — there
+# are NO broker credentials in this file.
+#
+# Based on the upstream sample:
+# https://github.com/brndnmtthws/thetagang/blob/main/thetagang.toml
+
+[meta]
+schema_version = 2
+
+[run]
+# Start conservative: wheel only. Add "vix_call_hedge" / "cash_management" once
+# you've configured and validated them.
+strategies = ["wheel"]
+
+[runtime.account]
+# >>> EDIT ME <<< your IBKR account number.
+# Paper accounts start with "DU"; live accounts with "U".
+number = "DU0000000"
+cancel_orders = true
+# Buying power = NetLiquidation * margin_usage. 0.5 = use half your funds.
+margin_usage = 0.5
+# 1 = live data, 3 = delayed. Match your IBKR market-data subscriptions.
+market_data_type = 1
+
+[runtime.option_chains]
+expirations = 4
+strikes = 15
+
+[runtime.exchange_hours]
+exchange = "XNYS"
+# "exit" suits a scheduled/ephemeral run: if the market is closed, exit cleanly.
+action_when_closed = "exit"
+max_wait_until_open = 3600
+delay_after_open = 1800
+delay_before_close = 1800
+
+[runtime.orders]
+exchange = "SMART"
+price_update_delay = [30, 60]
+minimum_credit = 0.05
+
+  [runtime.orders.algo]
+  strategy = "Adaptive"
+  params = [["adaptivePriority", "Patient"]]
+
+[runtime.database]
+enabled = true
+# Relative to this config file -> /etc/thetagang/data/thetagang.db, which is the
+# ./data volume on the host (persists across runs).
+path = "data/thetagang.db"
+
+[runtime.ib_async]
+logfile = "/etc/thetagang/data/ib_async.log"
+api_response_wait_time = 60
+
+[runtime.watchdog]
+# >>> Split-deployment wiring <<<
+# Connect to the gnzsnz gateway over the compose network.
+#   paper -> port 4004        live -> port 4003
+host           = "ib-gateway"
+port           = 4004
+clientId       = 1
+readonly       = false
+appStartupTime = 30
+appTimeout     = 20
+connectTimeout = 2
+probeTimeout   = 4
+retryDelay     = 2
+# Give up after this many consecutive startup failures; 0 = unlimited.
+# Bounds 2FA/login retry loops. Reset on every successful connect.
+maxStartupRetries = 3
+
+  [runtime.watchdog.probeContract]
+  currency = "USD"
+  exchange = "SMART"
+  secType  = "STK"
+  symbol   = "SPY"
+
+[strategies.wheel.defaults.target]
+dte = 45
+max_dte = 180
+delta = 0.3
+maximum_new_contracts_percent = 0.05
+minimum_open_interest = 10
+
+[strategies.wheel.defaults.write_when]
+calculate_net_contracts = false
+
+  [strategies.wheel.defaults.write_when.calls]
+  green = true
+  red   = false
+  cap_factor = 1.0
+  cap_target_floor = 0.0
+  excess_only = false
+
+  [strategies.wheel.defaults.write_when.puts]
+  green = false
+  red   = true
+
+[strategies.wheel.defaults.roll_when]
+pnl = 0.9
+dte = 15
+min_pnl = 0.0
+close_if_unable_to_roll = false
+
+  [strategies.wheel.defaults.roll_when.calls]
+  itm = true
+  always_when_itm = false
+  credit_only = false
+  has_excess = true
+  maintain_high_water_mark = false
+
+  [strategies.wheel.defaults.roll_when.puts]
+  itm = false
+  always_when_itm = false
+  credit_only = false
+  has_excess = true
+
+[strategies.wheel.defaults.constants]
+daily_stddev_window = "30 D"
+
+[portfolio.symbols]
+# >>> EDIT ME <<< example allocation only — not a recommendation.
+  [portfolio.symbols.SPY]
+  weight = 0.5
+  adjust_price_after_delay = false
+
+  [portfolio.symbols.QQQ]
+  weight = 0.3
+  dte = 60
+
+  [portfolio.symbols.TLT]
+  weight = 0.2
+  delta = 0.4

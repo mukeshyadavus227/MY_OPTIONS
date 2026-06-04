@@ -1,0 +1,86 @@
+name: algo-trader
+
+# Split deployment: the lightweight gnzsnz IB Gateway (long-running) + upstream
+# ThetaGang (run on a schedule with --without-ibc). Nothing in ThetaGang or the
+# gateway is modified or forked — this is orchestration only.
+#
+#   ib-gateway : logs in, exposes the IBKR API on the internal compose network
+#   thetagang  : idle sidecar; Ofelia execs a trading run inside it on schedule
+#   scheduler  : Ofelia, triggers the daily run via container labels
+#
+# API port on the compose network (via the gateway's socat):
+#   paper -> ib-gateway:4004   live -> ib-gateway:4003
+# (Host ports 4001/4002 from the gnzsnz sample are intentionally NOT published;
+#  only sibling containers need API access.)
+
+services:
+  ib-gateway:
+    image: ghcr.io/gnzsnz/ib-gateway:${IB_GATEWAY_TAG:-latest}
+    restart: always
+    environment:
+      TWS_USERID: ${TWS_USERID}
+      TWS_PASSWORD: ${TWS_PASSWORD}
+      TRADING_MODE: ${TRADING_MODE:-paper}
+      READ_ONLY_API: ${READ_ONLY_API:-no}
+      VNC_SERVER_PASSWORD: ${VNC_SERVER_PASSWORD:-}
+      TWOFA_TIMEOUT_ACTION: ${TWOFA_TIMEOUT_ACTION:-restart}
+      RELOGIN_AFTER_TWOFA_TIMEOUT: ${RELOGIN_AFTER_TWOFA_TIMEOUT:-yes}
+      AUTO_RESTART_TIME: ${AUTO_RESTART_TIME:-11:59 PM}
+      TWS_ACCEPT_INCOMING: ${TWS_ACCEPT_INCOMING:-accept}
+      TWS_SETTINGS_PATH: /home/ibgateway/tws_settings
+      TIME_ZONE: ${TIME_ZONE:-America/New_York}
+      TZ: ${TIME_ZONE:-America/New_York}
+    volumes:
+      - ./tws_settings:/home/ibgateway/tws_settings
+    ports:
+      # VNC for troubleshooting a stuck login — bound to localhost only.
+      - "127.0.0.1:5900:5900"
+    healthcheck:
+      # Gateway is healthy once the socat API port accepts connections.
+      test:
+        - CMD-SHELL
+        - 'bash -lc "</dev/tcp/127.0.0.1/${API_PORT:-4004}" 2>/dev/null || exit 1'
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 120s
+
+  thetagang:
+    build: ./thetagang
+    image: algo-trader-thetagang:latest
+    restart: always
+    depends_on:
+      ib-gateway:
+        condition: service_healthy
+    # Stay alive and idle; Ofelia runs the actual trading command on schedule
+    # (see labels). For a manual dry run, override the entrypoint:
+    #   docker compose run --rm --entrypoint thetagang thetagang \
+    #       --without-ibc --config /etc/thetagang/thetagang.toml --dry-run
+    entrypoint: ["sleep", "infinity"]
+    environment:
+      TZ: ${TIME_ZONE:-America/New_York}
+      # Optional Telegram alerting (see notify.py). Leave the token/chat blank
+      # to disable; the wrapper then just runs the bot.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      NOTIFY_ON_SUCCESS: ${NOTIFY_ON_SUCCESS:-}
+    volumes:
+      - ./config:/etc/thetagang
+      - ./data:/etc/thetagang/data
+    labels:
+      ofelia.enabled: "true"
+      ofelia.job-exec.thetagang-daily.schedule: "${SCHEDULE:-0 0 10 * * 1-5}"
+      # Wrap the run so failures (and optional successes) page you on Telegram.
+      ofelia.job-exec.thetagang-daily.command: "python /opt/notify.py thetagang --without-ibc --config /etc/thetagang/thetagang.toml"
+
+  scheduler:
+    image: mcuadros/ofelia:latest
+    restart: always
+    depends_on:
+      - thetagang
+    command: daemon --docker
+    environment:
+      TZ: ${TIME_ZONE:-America/New_York}
+    volumes:
+      # Read-only docker socket: Ofelia reads labels and execs the run command.
+      - /var/run/docker.sock:/var/run/docker.sock:ro

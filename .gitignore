@@ -1,0 +1,9 @@
+# Secrets
+.env
+
+# Gateway login/settings state
+tws_settings/
+
+# ThetaGang runtime state (sqlite db, logs) — keep the dir, ignore contents
+data/*
+!data/.gitkeep
