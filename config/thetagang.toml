@@ -70,6 +70,9 @@ appTimeout     = 20
 connectTimeout = 2
 probeTimeout   = 4
 retryDelay     = 2
+# Give up after this many consecutive startup failures; 0 = unlimited.
+# Bounds 2FA/login retry loops. Reset on every successful connect.
+maxStartupRetries = 3
 
   [runtime.watchdog.probeContract]
   currency = "USD"
