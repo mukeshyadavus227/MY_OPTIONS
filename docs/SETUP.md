@@ -112,6 +112,11 @@ VNC_SERVER_PASSWORD=<pick one>      # enables VNC for troubleshooting (localhost
 READ_ONLY_API=yes                   # SAFETY: blocks order placement for the first test
 ```
 
+> **First-run safe profile.** Those values (`TRADING_MODE=paper` +
+> `READ_ONLY_API=yes`) are exactly what `.env.example` ships, so your first
+> bring-up **cannot place an order**. You relax `READ_ONLY_API` in §7, only
+> after the dry run looks right.
+
 Optional Telegram alerts (failure notifications):
 
 ```
@@ -130,6 +135,9 @@ Edit:
 - `[runtime.account].number` → your **paper** account (starts with `DU`).
 - `[portfolio.symbols]` → your symbols and weights (**weights must sum to 1.0** —
   CI enforces this).
+- `[runtime.account].market_data_type` → if you **don't** have real-time IBKR
+  market-data subscriptions, set this to `3` (delayed) for now, or the dry run
+  shows empty/zero quotes. Switch back to `1` once your data is live.
 - Leave `[runtime.watchdog].host = "ib-gateway"`, `port = 4004` (paper).
 
 ---
@@ -171,6 +179,10 @@ docker compose run --rm --entrypoint thetagang thetagang \
 **Success looks like:** an *Account summary* panel, a *Portfolio positions*
 table, a list of proposed orders, and exit code 0. If you see that, the hard part
 is done.
+
+> Quotes/prices showing as empty or `0`? You probably lack real-time data for
+> those symbols — set `[runtime.account].market_data_type = 3` (delayed) in
+> `config/thetagang.toml` and re-run.
 
 ---
 
@@ -251,6 +263,7 @@ tar czf ~/backups/tws_settings-$(date +%F).tgz tws_settings/
 | Gateway never goes "healthy"; login loops | MFA enabled on the user, or wrong creds | Use the secondary user from §1 with **MFA disabled**; double-check `TWS_USERID`/`TWS_PASSWORD`. |
 | "Competing live session" / no market data | The same user is logged in elsewhere (web portal, desktop, another instance) | Log out everywhere else; only the gateway should hold the session. |
 | Dry run: empty/zero account data, `NetLiquidation` error | Wrong account number, or wrong port for the mode | Paper → `DU...` + watchdog port **4004**; live → `U...` + **4003**. |
+| Dry run: empty/zero **quotes/prices** (or nothing priced) | No real-time data subscription, but `market_data_type = 1` (live) | Set `[runtime.account].market_data_type = 3` (delayed) in `config/thetagang.toml`, or activate IBKR real-time data. |
 | `NoValidContractsError` / no orders proposed | Thin option chains, OI filter, or write thresholds not met | Expected sometimes; try fewer/more-liquid symbols, or check `minimum_open_interest` and write thresholds. |
 | Connection refused to `ib-gateway:4004` | Gateway not healthy yet, or bot started too early | Wait for `docker compose ps` to show healthy; the bot already `depends_on` the healthcheck. |
 | No Telegram alerts | Token/chat unset or wrong | Verify `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`; message your bot once so it can DM you. |
