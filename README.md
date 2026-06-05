@@ -81,6 +81,12 @@ the Ofelia cron and exchange-hours logic are time-sensitive.
 
 ## Quickstart (paper)
 
+> **First-run safe defaults.** `.env.example` ships `TRADING_MODE=paper` and
+> `READ_ONLY_API=yes`, so your first bring-up **cannot place an order**. If you
+> don't have real-time IBKR market data, also set `market_data_type = 3`
+> (delayed) in `config/thetagang.toml`. Flip `READ_ONLY_API=no` (and
+> `market_data_type` back to `1`) only after the dry run looks right.
+
 ```bash
 cp .env.example .env          # then edit: TWS_USERID / TWS_PASSWORD
                               # edit config/thetagang.toml: account.number + symbols

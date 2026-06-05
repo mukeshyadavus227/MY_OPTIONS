@@ -23,7 +23,10 @@ number = "DU0000000"
 cancel_orders = true
 # Buying power = NetLiquidation * margin_usage. 0.5 = use half your funds.
 margin_usage = 0.5
-# 1 = live data, 3 = delayed. Match your IBKR market-data subscriptions.
+# Market-data feed: 1 = live, 3 = delayed (15-min), 2/4 = frozen variants.
+# Match your IBKR subscriptions. FIRST RUN: with no real-time data subscription
+# a live (1) dry run shows empty/zero quotes — set this to 3 (delayed) to
+# validate, then switch back to 1 once your real-time data is active.
 market_data_type = 1
 
 [runtime.option_chains]
