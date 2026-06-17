@@ -34,6 +34,10 @@ RUN pip install --no-cache-dir --no-index --find-links=/wheels \
 # `python /opt/notify.py thetagang ...`; see docker-compose.yml.
 COPY notify.py /opt/notify.py
 
+# IV-rank gate (pure stdlib). Wraps the run: on low-IV days it swaps in a temp
+# config that opens no new puts (manage-only). See docs/OPERATING_SPEC.md.
+COPY iv_gate.py /opt/iv_gate.py
+
 WORKDIR /etc/thetagang
 
 # `thetagang` is the console script. The scheduler invokes the full command;

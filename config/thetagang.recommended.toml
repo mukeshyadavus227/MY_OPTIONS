@@ -1,0 +1,147 @@
+# ThetaGang config — evidence-grounded "normal/elevated IV" profile.
+# Drop-in replacement for config/thetagang.toml in the MY_OPTIONS repo.
+# Differences from your current file are marked  ### CHANGED: <study> ###
+# Validate against your pinned ThetaGang version with your CI before use.
+
+[meta]
+schema_version = 2
+
+[run]
+### CHANGED (Study 6 tail-hedge): the cheap VIX-call hedge is provided COMMENTED-OUT
+### at the bottom. To enable: add "vix_call_hedge" to the list below, uncomment that
+### section, and validate with your CI (scripts/validate_config.py) against ThetaGang
+### 2.0.2 first — hedge field names vary by version. ###
+strategies = ["wheel"]
+
+[runtime.account]
+number = "DU0000000"            # >>> your paper (DU) / live (U) account
+cancel_orders = true
+### CHANGED (Study 7 sizing): 0.5 on a MARGIN account ~= 2x leverage -> -36% month.
+### Start cash-secured/low. 0.25 here; lower to ~0.10-0.15 if on reg-T margin. ###
+margin_usage = 0.25
+market_data_type = 1           # 3 = delayed for first dry runs
+
+[runtime.option_chains]
+expirations = 4
+strikes = 15
+
+[runtime.exchange_hours]
+exchange = "XNYS"
+action_when_closed = "exit"
+max_wait_until_open = 3600
+delay_after_open = 1800
+delay_before_close = 1800
+
+[runtime.orders]
+exchange = "SMART"
+price_update_delay = [30, 60]
+minimum_credit = 0.05
+  [runtime.orders.algo]
+  strategy = "Adaptive"
+  params = [["adaptivePriority", "Patient"]]
+
+[runtime.database]
+enabled = true
+path = "data/thetagang.db"
+
+[runtime.ib_async]
+logfile = "/etc/thetagang/data/ib_async.log"
+api_response_wait_time = 60
+
+[runtime.watchdog]
+host = "ib-gateway"
+port = 4004                      # 4003 live
+clientId = 1
+readonly = false
+appStartupTime = 30
+appTimeout = 20
+connectTimeout = 2
+probeTimeout = 4
+retryDelay = 2
+maxStartupRetries = 3
+  [runtime.watchdog.probeContract]
+  currency = "USD"
+  exchange = "SMART"
+  secType  = "STK"
+  symbol   = "SPY"
+
+[strategies.wheel.defaults.target]
+dte = 45
+max_dte = 180
+### CHANGED (Study 7): 0.40 delta, not 0.30 — collects more premium for a
+### SMALLER worst month. 0.30 under-harvests the VRP. ###
+delta = 0.40
+maximum_new_contracts_percent = 0.05
+minimum_open_interest = 10
+
+[strategies.wheel.defaults.write_when]
+calculate_net_contracts = false
+
+  [strategies.wheel.defaults.write_when.calls]
+  ### Study 2: covered calls (BXM) trail put-write (PUT). Write them lazily and
+  ### don't hard-cap recovery rallies. cap_factor < 1 keeps some upside. ###
+  green = true
+  red   = false
+  cap_factor = 0.5
+  cap_target_floor = 0.0
+  excess_only = false
+
+  # >>> IV-GATE TOGGLE BLOCK (do not remove the marker comments) <<<
+  # iv_gate.py flips this to red=false in the low-IV "manage-only" profile.
+  [strategies.wheel.defaults.write_when.puts]   # IVGATE-PUTS-BEGIN
+  green = false
+  red   = true                                  # IVGATE-PUTS-RED
+  # IVGATE-PUTS-END
+
+[strategies.wheel.defaults.roll_when]
+pnl = 0.9                        # roll at 90% of max profit (low turnover)
+dte = 15
+min_pnl = 0.0
+close_if_unable_to_roll = false
+  [strategies.wheel.defaults.roll_when.calls]
+  itm = true
+  always_when_itm = false
+  credit_only = false
+  has_excess = true
+  maintain_high_water_mark = false
+  [strategies.wheel.defaults.roll_when.puts]
+  itm = false
+  always_when_itm = false
+  credit_only = false
+  has_excess = true
+
+[strategies.wheel.defaults.constants]
+daily_stddev_window = "30 D"
+
+[portfolio.symbols]
+### CHANGED (Study 1): TLT dropped (negative drift -> wheeling a falling asset).
+### Broad-index ETFs only; QQQ richer premium + bigger tail, SPY steadier. ###
+  [portfolio.symbols.SPY]
+  weight = 0.5
+  adjust_price_after_delay = false
+  [portfolio.symbols.QQQ]
+  weight = 0.5
+  dte = 45
+
+### CHANGED (Study 6): cheap standalone far-tail insurance instead of a tight
+### put spread (which eats the edge). Small allocation that scales up when VIX is
+### LOW (insurance is cheap then) and pays off in a spike.
+### NOTE: field names/bounds vary by ThetaGang version — uncomment + validate with
+### your CI against 2.0.2 before enabling, and add "vix_call_hedge" to [run].strategies. ###
+# [vix_call_hedge]
+# enabled = true
+# delta = 0.30
+# target_dte = 30
+# ignore_dte = 0
+# close_hedges_when_vix_exceeds = 50.0
+#   [[vix_call_hedge.allocation]]
+#   lower_bound = 0.0
+#   upper_bound = 15.0
+#   weight = 0.0
+#   [[vix_call_hedge.allocation]]
+#   lower_bound = 15.0
+#   upper_bound = 30.0
+#   weight = 0.0010
+#   [[vix_call_hedge.allocation]]
+#   lower_bound = 30.0
+#   weight = 0.0005
