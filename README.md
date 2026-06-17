@@ -18,6 +18,10 @@ launching its own.
 > **Want to understand the strategy first?** See
 > [How ThetaGang Works (plain English)](docs/STRATEGY.md) — what it trades, entry
 > timing, DTE/delta/strikes, profit-taking, risk controls, strengths & weaknesses.
+>
+> **Brand new to all of this?** Read the
+> [Plain-English User Manual](docs/USER_MANUAL.md) — a friendly, jargon-free
+> overview of what this repo is and how you'd use it.
 
 ## Why this layout
 
