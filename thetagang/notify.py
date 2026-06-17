@@ -113,9 +113,12 @@ def main() -> int:
         # is the account-summary / portfolio dump, so it is never sent off-box —
         # just the status line. Full output stays in the container logs regardless.
         if code != 0:
-            tail = output[-_MAX_OUTPUT_TAIL:] if output else "(no output)"
+            # Redact first, THEN trim: redaction can grow the text (e.g. "$5" ->
+            # "$[redacted]"), so slicing after it keeps us under Telegram's
+            # 4096-char cap and never sends an over-long, rejected message.
+            tail = _redact(output)[-_MAX_OUTPUT_TAIL:] if output else "(no output)"
             lines.append("--- output tail (redacted) ---")
-            lines.append(_redact(tail))
+            lines.append(tail)
         else:
             lines.append("(output omitted; see `docker compose logs thetagang`)")
         _send_telegram("\n".join(lines))
