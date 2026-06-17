@@ -149,14 +149,19 @@ The config is a conservative, sensible wheel setup and is internally consistent.
 ## 5. Summary & recommendations
 
 The repository is well-structured, thoroughly documented, and security-conscious;
-nothing here is high-severity. In rough priority order:
+nothing here is high-severity.
 
-1. **S1** — default `READ_ONLY_API` to `yes` in `docker-compose.yml` so the unsafe
-   state is never the fallback.
-2. **T1** — ship `market_data_type = 3` in the committed config to match the
+**Fixed in this PR:**
+
+1. **S1** — `docker-compose.yml` now defaults `READ_ONLY_API` to `yes`, so the
+   unsafe state is never the fallback.
+2. **T1** — the committed config now ships `market_data_type = 3`, matching the
    documented safe first-run flow.
-3. **C1** — redact before slicing (or re-trim) in `notify.py` to avoid an
-   occasional dropped Telegram alert on long failure output.
+3. **C1** — `notify.py` now redacts *before* trimming the failure tail, avoiding
+   an occasional dropped Telegram alert on long output.
+
+**Remaining (optional / informational):**
+
 4. **S2** — optionally broaden money redaction beyond `$`-prefixed amounts.
 5. **C3 / S5 / S3 / S4** — informational; document the assumptions, no change
    required.

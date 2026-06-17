@@ -27,7 +27,9 @@ margin_usage = 0.5
 # Match your IBKR subscriptions. FIRST RUN: with no real-time data subscription
 # a live (1) dry run shows empty/zero quotes — set this to 3 (delayed) to
 # validate, then switch back to 1 once your real-time data is active.
-market_data_type = 1
+# Ships as 3 (delayed) so a first dry run shows quotes without a real-time
+# data subscription; switch to 1 once your real-time data is active.
+market_data_type = 3
 
 [runtime.option_chains]
 expirations = 4
