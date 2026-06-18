@@ -22,7 +22,12 @@ strategies = ["wheel"]
 number = "DU0000000"
 cancel_orders = true
 # Buying power = NetLiquidation * margin_usage. 0.5 = use half your funds.
-margin_usage = 0.5
+# >>> Single-SPY-contract sizing <<< This account holds ~1 SPY contract's worth
+# of capital (~$65k vs ~$60k notional per contract). margin_usage is set high so
+# the sizing target rounds to exactly ONE SPY put; the hard cap below
+# (maximum_new_contracts = 1) is the belt-and-suspenders guarantee. Lower this
+# (and the account stays under-deployed) if you want a bigger cushion.
+margin_usage = 0.95
 # Market-data feed: 1 = live, 3 = delayed (15-min), 2/4 = frozen variants.
 # Match your IBKR subscriptions. FIRST RUN: with no real-time data subscription
 # a live (1) dry run shows empty/zero quotes — set this to 3 (delayed) to
@@ -89,6 +94,10 @@ maxStartupRetries = 3
 dte = 45
 max_dte = 180
 delta = 0.3
+# Hard cap: never open more than ONE new contract in a single run, regardless of
+# sizing. With a single-SPY-contract account this keeps the position at 1 even if
+# a sharp drop briefly makes the sizing math want more. Raise it if you scale up.
+maximum_new_contracts = 1
 maximum_new_contracts_percent = 0.05
 minimum_open_interest = 10
 
@@ -129,15 +138,10 @@ close_if_unable_to_roll = false
 daily_stddev_window = "30 D"
 
 [portfolio.symbols]
-# >>> EDIT ME <<< example allocation only — not a recommendation.
+# Single-symbol portfolio: SPY only, the full allocation. Holding all three of
+# SPY/QQQ/TLT at one contract each would need ~$200k; this account targets a
+# single SPY contract (~$65k), so SPY carries 100% of the weight. Add QQQ/TLT
+# back (and rebalance the weights to sum to 1.0) once the account can fund them.
   [portfolio.symbols.SPY]
-  weight = 0.5
+  weight = 1.0
   adjust_price_after_delay = false
-
-  [portfolio.symbols.QQQ]
-  weight = 0.3
-  dte = 60
-
-  [portfolio.symbols.TLT]
-  weight = 0.2
-  delta = 0.4
