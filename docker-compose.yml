@@ -72,8 +72,10 @@ services:
     labels:
       ofelia.enabled: "true"
       ofelia.job-exec.thetagang-daily.schedule: "${SCHEDULE:-0 0 10 * * 1-5}"
-      # Wrap the run so failures (and optional successes) page you on Telegram.
-      ofelia.job-exec.thetagang-daily.command: "python /opt/notify.py thetagang --without-ibc --config /etc/thetagang/thetagang.toml"
+      # iv_gate.py gates new puts on VIX IV-rank (Study 2); notify.py pages on failure.
+      # The gate is a no-op until you adopt config with the IVGATE markers
+      # (config/thetagang.recommended.toml); set IV_GATE_DISABLE=1 to bypass.
+      ofelia.job-exec.thetagang-daily.command: "python /opt/iv_gate.py python /opt/notify.py thetagang --without-ibc --config /etc/thetagang/thetagang.toml"
 
   scheduler:
     image: mcuadros/ofelia:latest
